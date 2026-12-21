@@ -8,7 +8,7 @@ fi
 sudo ufw --force reset
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-while read -r p; do
+while read -r p || [ -n "$p" ]; do
   case "$p" in
     ''|*[!0-9]*) ;;
     *) sudo ufw allow "$p"/tcp ;;
