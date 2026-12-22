@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudDeploy - Deploy</title>
+<style>
+  body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:#e2e8f0}
+  header{padding:20px 32px;background:#1e293b;border-bottom:1px solid #334155}
+  h1{margin:0;color:#38bdf8;font-size:26px}
+  main{max-width:760px;margin:24px auto;padding:0 16px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px;margin-bottom:18px}
+  label{display:block;margin:12px 0 6px;color:#cbd5e1}
+  select,input{width:100%;padding:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;box-sizing:border-box}
+  button{width:100%;padding:14px;border:0;border-radius:10px;background:#0284c7;color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  #state{font-weight:700;font-size:18px}
+  pre{background:#020617;padding:12px;border-radius:8px;max-height:320px;overflow:auto;font-size:12px;white-space:pre-wrap}
+  .ok{color:#4ade80}.bad{color:#f87171}.run{color:#fbbf24}
+  a{color:#38bdf8}
+</style>
+</head>
+<body>
+<header><h1>CloudDeploy</h1><div>Deploy through Jenkins</div></header>
+<main>
+  <div class="card">
+    <label>Deployment type</label>
+    <select id="type">
+      <option value="private">Private cloud (VirtualBox VM)</option>
+      <option value="public">Public cloud (AWS EC2)</option>
+      <option value="hybrid">Hybrid (both)</option>
+    </select>
+    <label>Private hypervisor</label>
+    <select id="hyper"><option>VirtualBox</option><option>Hyper-V</option></select>
+    <label>EC2 public IP (public and hybrid)</label>
+    <input id="ip" placeholder="e.g. 13.239.17.24">
+    <label>Open firewall ports (comma separated)</label>
+    <input id="ports" value="22,5000">
+    <button id="go" onclick="deploy()">Deploy Application</button>
+  </div>
+  <div class="card">
+    <h2>Deployment Status</h2>
+    <div id="state">Idle</div>
+    <div id="links"></div>
+    <pre id="log">No deployment yet.</pre>
+  </div>
+</main>
+<script>
+let timer = null;
+function val(id){ return document.getElementById(id).value.trim(); }
+function setState(text, cls){ const s = document.getElementById('state'); s.textContent = text; s.className = cls || ''; }
+function enable(){ document.getElementById('go').disabled = false; }
+
+async function deploy(){
+  const body = { deploy_type: val('type'), hypervisor: val('hyper'), ec2_ip: val('ip'), firewall_ports: val('ports') };
+  document.getElementById('go').disabled = true;
+  document.getElementById('links').innerHTML = '';
+  setState('Sending request to Jenkins...', 'run');
+  try {
+    const r = await fetch('/api/deploy', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) { setState(d.message, 'bad'); enable(); return; }
+    poll(d.queue_id, body);
+  } catch (e) { setState('Request failed: ' + e, 'bad'); enable(); }
+}
+
+function poll(id, body){
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status/' + id);
+      const d = await r.json();
+      const log = document.getElementById('log');
+      log.textContent = d.log || d.message || '';
+      log.scrollTop = log.scrollHeight;
+      if (d.state === 'queued') setState('Queued in Jenkins...', 'run');
+      else if (d.state === 'running') setState('Build #' + d.build + ' running...', 'run');
+      else if (d.state === 'finished') {
+        clearInterval(timer); enable();
+        if (d.result === 'SUCCESS') { setState('Build #' + d.build + ' SUCCESS', 'ok'); showLinks(body); }
+        else setState('Build #' + d.build + ' ' + d.result, 'bad');
+      } else { clearInterval(timer); enable(); setState(d.message || 'Error', 'bad'); }
+    } catch (e) { clearInterval(timer); enable(); setState('Status check failed', 'bad'); }
+  }, 3000);
+}
+
+function showLinks(b){
+  let h = '';
+  if (b.deploy_type !== 'public') h += '<p><a href="http://127.0.0.1:5001" target="_blank">Open private app</a></p>';
+  if (b.deploy_type !== 'private') h += '<p><a href="http://' + b.ec2_ip + ':5000" target="_blank">Open public app</a></p>';
+  document.getElementById('links').innerHTML = h;
+}
+</script>
+</body>
+</html>

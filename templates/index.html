@@ -1,83 +1,60 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CloudDeploy | Hybrid Cloud Platform</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="/static/css/style.css">
 </head>
-
 <body>
-
     <header>
         <h2>☁ CloudDeploy</h2>
         <p>Hybrid Cloud Deployment Automation Platform</p>
     </header>
 
     <main class="container">
-
         <section class="card">
             <h2>Select Deployment Environment</h2>
-
             <div class="options">
-                <button onclick="selectEnvironment('PUBLIC')">
-                    Public Cloud
-                    <span>AWS EC2</span>
-                </button>
-
-                <button onclick="selectEnvironment('PRIVATE')">
-                    Private Cloud
-                    <span>VirtualBox / Hyper-V</span>
-                </button>
+                <button onclick="selectEnvironment('PUBLIC')">Public Cloud<span>AWS EC2</span></button>
+                <button onclick="selectEnvironment('PRIVATE')">Private Cloud<span>VirtualBox / Hyper-V</span></button>
+                <button onclick="selectEnvironment('HYBRID')">Hybrid<span>Both clouds</span></button>
             </div>
-
-            <p id="selectedEnvironment">
-                Please select an environment.
-            </p>
+            <p id="selectedEnvironment">Please select an environment.</p>
         </section>
 
         <section class="card">
-            <h2>CI/CD Configuration</h2>
-
-            <label>CI/CD Tool</label>
-            <select id="cicdTool">
-                <option value="Jenkins">Jenkins</option>
-            </select>
-
-            <label>Docker</label>
-            <select id="docker">
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
-            </select>
-        </section>
-
-        <section class="card">
-            <h2>Firewall Configuration</h2>
-
+            <h2>Application</h2>
+            <label>GitHub Repository URL (public, with a Dockerfile)</label>
+            <input type="text" id="repoUrl" placeholder="https://github.com/user/repo">
             <label>Application Port</label>
             <input type="number" id="port" value="5000" min="1" max="65535">
-
-            <label>
-                <input type="checkbox" id="firewall" checked>
-                Enable Firewall
-            </label>
         </section>
 
-        <button class="deploy-btn" onclick="deployApplication()">
-            Deploy Application
-        </button>
+        <section class="card">
+            <h2>Cloud Settings</h2>
+            <div id="hvBox" style="display:none">
+                <label>Private Cloud Hypervisor</label>
+                <select id="hypervisor">
+                    <option value="VirtualBox">VirtualBox</option>
+                    <option value="Hyper-V">Hyper-V</option>
+                </select>
+            </div>
+            <div id="ec2Box" style="display:none">
+                <label>EC2 Public IP</label>
+                <input type="text" id="ec2Ip" placeholder="13.x.x.x">
+            </div>
+            <p>CI/CD: Jenkins &nbsp;|&nbsp; Docker: enabled</p>
+        </section>
+
+        <button class="deploy-btn" onclick="deployApplication()">Deploy Application</button>
 
         <section class="card">
             <h2>Deployment Status</h2>
             <p id="status">Waiting for deployment...</p>
         </section>
-
     </main>
 
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
-
+    <script src="/static/js/script.js"></script>
 </body>
 </html>
