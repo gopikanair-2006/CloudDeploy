@@ -10,15 +10,15 @@ The platform uses Docker to containerize applications and Jenkins to automate th
 
  2. Key Features
 
-- Centralized Dashboard:** Simple web interface for managing deployments.
-- Public Cloud Deployment:** Deploy applications to an AWS EC2 instance.
-- Private Cloud Deployment:** Deploy applications to a VirtualBox Ubuntu virtual machine.
-- Hybrid Deployment:** Deploy the same application to both private and public environments.
-- GitHub Integration:** Accepts a public GitHub repository URL as application source code.
-- Jenkins CI/CD Integration:** Automatically triggers Jenkins builds from the dashboard.
-- Docker Containerization:** Builds and runs applications inside Docker containers.
-- Firewall Configuration:** Enables or disables firewall rules and allows additional application ports.
-- Deployment Status:** Displays Jenkins build progress, results, console logs and deployed application links.
+- Centralized Dashboard: Simple web interface for managing deployments.
+- Public Cloud Deployment: Deploy applications to an AWS EC2 instance.
+- Private Cloud Deployment: Deploy applications to a VirtualBox Ubuntu virtual machine.
+- Hybrid Deployment: Deploy the same application to both private and public environments.
+- GitHub Integration: Accepts a public GitHub repository URL as application source code.
+- Jenkins CI/CD Integration: Automatically triggers Jenkins builds from the dashboard.
+- Docker Containerization: Builds and runs applications inside Docker containers.
+- Firewall Configuration: Enables or disables firewall rules and allows additional application ports.
+- Deployment Status: Displays Jenkins build progress, results, console logs and deployed application links.
 
  3. Technologies Used
 
