@@ -1,60 +1,243 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CloudDeploy | Hybrid Cloud Platform</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudDeploy</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel-2:#334155; --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent-dark:#0284c7;
+    --ok:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:24px 32px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:32px;color:var(--accent)}
+  header p{margin:6px 0 0;color:var(--text)}
+  main{max-width:860px;margin:32px auto;padding:0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:22px}
+  .card h2{margin:0 0 16px;color:var(--accent);font-size:26px}
+  label{display:block;margin:14px 0 6px;color:var(--text)}
+  .hint{margin:6px 0 0;font-size:13px;color:var(--muted)}
+  input[type=text],select{width:100%;padding:13px 14px;border-radius:8px;border:1px solid var(--line);
+    background:#0b1222;color:var(--text);font-size:15px}
+  select:disabled{opacity:.75}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .envs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .env{background:var(--panel-2);border:2px solid transparent;border-radius:12px;padding:26px 10px;
+    color:var(--text);font-size:19px;cursor:pointer;text-align:center}
+  .env small{display:block;margin-top:8px;font-size:14px;color:var(--muted)}
+  .env.active{border-color:var(--accent)}
+  .selected{margin:14px 0 0;font-weight:700;color:var(--accent)}
+  .check{display:flex;align-items:center;gap:10px;margin-top:18px}
+  .check input{width:18px;height:18px}
+  .check label{margin:0}
+  #go{width:100%;padding:16px;border:0;border-radius:10px;background:var(--accent-dark);color:#fff;
+    font-size:18px;font-weight:700;cursor:pointer;margin-bottom:22px}
+  #go:disabled{opacity:.5;cursor:not-allowed}
+  #state{font-weight:700;font-size:18px}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .run{color:var(--warn)}
+  #links p{margin:10px 0 0}
+  a{color:var(--accent)}
+  pre{background:#020617;border-radius:8px;padding:12px;max-height:340px;overflow:auto;
+    font-size:12px;white-space:pre-wrap;margin:14px 0 0}
+  .hidden{display:none}
+  @media (max-width:640px){.envs{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-    <header>
-        <h2>☁ CloudDeploy</h2>
-        <p>Hybrid Cloud Deployment Automation Platform</p>
-    </header>
+<header>
+  <h1>CloudDeploy</h1>
+  <p>Hybrid Cloud Deployment Automation Platform</p>
+</header>
 
-    <main class="container">
-        <section class="card">
-            <h2>Select Deployment Environment</h2>
-            <div class="options">
-                <button onclick="selectEnvironment('PUBLIC')">Public Cloud<span>AWS EC2</span></button>
-                <button onclick="selectEnvironment('PRIVATE')">Private Cloud<span>VirtualBox / Hyper-V</span></button>
-                <button onclick="selectEnvironment('HYBRID')">Hybrid<span>Both clouds</span></button>
-            </div>
-            <p id="selectedEnvironment">Please select an environment.</p>
-        </section>
+<main>
+  <section class="card">
+    <h2>Select Deployment Environment</h2>
+    <div class="envs">
+      <button type="button" class="env" data-mode="public" onclick="selectMode('public')">Public Cloud<small>AWS EC2</small></button>
+      <button type="button" class="env" data-mode="private" onclick="selectMode('private')">Private Cloud<small>VirtualBox / Hyper-V</small></button>
+      <button type="button" class="env" data-mode="hybrid" onclick="selectMode('hybrid')">Hybrid<small>Private + Public</small></button>
+    </div>
+    <p class="selected" id="selected">Please select an environment.</p>
+  </section>
 
-        <section class="card">
-            <h2>Application</h2>
-            <label>GitHub Repository URL (public, with a Dockerfile)</label>
-            <input type="text" id="repoUrl" placeholder="https://github.com/user/repo">
-            <label>Application Port</label>
-            <input type="number" id="port" value="5000" min="1" max="65535">
-        </section>
+  <section class="card">
+    <h2>Application</h2>
+    <label for="repo">Application repository URL</label>
+    <input type="text" id="repo" placeholder="https://github.com/your-name/your-app" autocomplete="off">
+    <p class="hint">Paste the https link of the code you want to deploy. The repository needs a Dockerfile in its main folder.
+      Leave this empty to deploy the built-in CloudDeploy demo app. Only deploy code you trust.</p>
 
-        <section class="card">
-            <h2>Cloud Settings</h2>
-            <div id="hvBox" style="display:none">
-                <label>Private Cloud Hypervisor</label>
-                <select id="hypervisor">
-                    <option value="VirtualBox">VirtualBox</option>
-                    <option value="Hyper-V">Hyper-V</option>
-                </select>
-            </div>
-            <div id="ec2Box" style="display:none">
-                <label>EC2 Public IP</label>
-                <input type="text" id="ec2Ip" placeholder="13.x.x.x">
-            </div>
-            <p>CI/CD: Jenkins &nbsp;|&nbsp; Docker: enabled</p>
-        </section>
+    <label for="port">Application port</label>
+    <input type="text" id="port" value="5000" inputmode="numeric">
+    <p class="hint">The port your app listens on inside the container. Ports 22 and 8080 are reserved.</p>
 
-        <button class="deploy-btn" onclick="deployApplication()">Deploy Application</button>
+    <div id="ec2box" class="hidden">
+      <label for="ip">EC2 public IP address</label>
+      <input type="text" id="ip" placeholder="e.g. 13.239.17.24" autocomplete="off">
+      <p class="hint">Copy it from the AWS console. It changes every time the instance is stopped and started.</p>
+    </div>
 
-        <section class="card">
-            <h2>Deployment Status</h2>
-            <p id="status">Waiting for deployment...</p>
-        </section>
-    </main>
+    <div id="hyperbox" class="hidden">
+      <label for="hyper">Private cloud hypervisor</label>
+      <select id="hyper">
+        <option value="VirtualBox">VirtualBox</option>
+        <option value="Hyper-V">Hyper-V</option>
+      </select>
+    </div>
+  </section>
 
-    <script src="/static/js/script.js"></script>
+  <section class="card">
+    <h2>CI/CD Configuration</h2>
+    <label for="cicd">CI/CD Tool</label>
+    <select id="cicd" disabled><option>Jenkins</option></select>
+    <label for="docker">Docker</label>
+    <select id="docker" disabled><option>Enabled</option></select>
+  </section>
+
+  <section class="card">
+    <h2>Firewall Configuration</h2>
+    <label for="ports">Extra ports to open (optional)</label>
+    <input type="text" id="ports" placeholder="e.g. 3000,9000" autocomplete="off">
+    <p class="hint">SSH (22) and the application port are always opened when the firewall is on.</p>
+    <div class="check">
+      <input type="checkbox" id="fw" checked>
+      <label for="fw">Enable Firewall</label>
+    </div>
+  </section>
+
+  <button id="go" type="button" onclick="deploy()">Deploy Application</button>
+
+  <section class="card">
+    <h2>Deployment Status</h2>
+    <div id="state">Waiting for deployment...</div>
+    <div id="links"></div>
+    <pre id="log" class="hidden"></pre>
+  </section>
+</main>
+
+<script>
+let mode = null;
+let timer = null;
+const $ = (id) => document.getElementById(id);
+const NAMES = {
+  public: 'Public Cloud (AWS EC2)',
+  private: 'Private Cloud (VirtualBox)',
+  hybrid: 'Hybrid (VirtualBox + AWS EC2)'
+};
+
+function setState(text, cls){
+  const s = $('state');
+  s.textContent = text;
+  s.className = cls || '';
+}
+
+function selectMode(m){
+  mode = m;
+  document.querySelectorAll('.env').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  $('selected').textContent = 'Selected: ' + NAMES[m];
+  $('ec2box').classList.toggle('hidden', m === 'private');
+  $('hyperbox').classList.toggle('hidden', m === 'public');
+}
+
+async function deploy(){
+  if (!mode){
+    setState('Choose Public Cloud, Private Cloud or Hybrid first.', 'bad');
+    return;
+  }
+  const body = {
+    deploy_type: mode,
+    hypervisor: $('hyper').value,
+    ec2_ip: $('ip').value.trim(),
+    repo_url: $('repo').value.trim(),
+    app_port: $('port').value.trim() || '5000',
+    firewall_on: $('fw').checked,
+    firewall_ports: $('ports').value.trim()
+  };
+  $('go').disabled = true;
+  $('links').textContent = '';
+  $('log').classList.add('hidden');
+  setState('Sending the request to Jenkins...', 'run');
+  try {
+    const r = await fetch('/api/deploy', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if (!r.ok){ setState(d.message, 'bad'); $('go').disabled = false; return; }
+    poll(d.queue_id, body);
+  } catch (e){
+    setState('The dashboard could not send the request: ' + e, 'bad');
+    $('go').disabled = false;
+  }
+}
+
+function poll(id, body){
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status/' + id);
+      const d = await r.json();
+      const log = $('log');
+      if (d.log){
+        log.textContent = d.log;
+        log.classList.remove('hidden');
+        log.scrollTop = log.scrollHeight;
+      }
+      if (d.state === 'queued') setState('Waiting in the Jenkins queue...', 'run');
+      else if (d.state === 'running') setState('Build #' + d.build + ' is running...', 'run');
+      else if (d.state === 'finished'){
+        clearInterval(timer);
+        $('go').disabled = false;
+        if (d.result === 'SUCCESS'){
+          setState('Build #' + d.build + ' succeeded. Your application is deployed.', 'ok');
+          showLinks(body);
+        } else {
+          setState('Build #' + d.build + ' ended with ' + d.result + '. Read the log below.', 'bad');
+        }
+      } else {
+        clearInterval(timer);
+        $('go').disabled = false;
+        setState(d.message || 'Could not read the build status.', 'bad');
+      }
+    } catch (e){
+      clearInterval(timer);
+      $('go').disabled = false;
+      setState('Lost contact with the dashboard server.', 'bad');
+    }
+  }, 3000);
+}
+
+function addLink(box, label, url){
+  const p = document.createElement('p');
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = label + ': ' + url;
+  p.appendChild(a);
+  box.appendChild(p);
+}
+
+function showLinks(b){
+  const box = $('links');
+  box.textContent = '';
+  if (b.deploy_type !== 'public'){
+    const hostPort = b.app_port === '5000' ? '5001' : b.app_port;
+    addLink(box, 'Private app', 'http://127.0.0.1:' + hostPort);
+    if (b.app_port !== '5000'){
+      const n = document.createElement('p');
+      n.className = 'hint';
+      n.textContent = 'To open it from Windows, add a VirtualBox port-forwarding rule: host port '
+        + b.app_port + ' to guest port ' + b.app_port + '.';
+      box.appendChild(n);
+    }
+  }
+  if (b.deploy_type !== 'private'){
+    addLink(box, 'Public app', 'http://' + b.ec2_ip + ':' + b.app_port);
+  }
+}
+</script>
 </body>
 </html>
